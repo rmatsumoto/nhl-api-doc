@@ -59,7 +59,7 @@ Callouts use GitHub syntax (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`).
 
 ## Development
 
-Requires Node 26 (`.nvmrc`).
+Requires Node 26 LTS ("Lithium"). `.nvmrc` is `lts/lithium`, so `nvm install` / `nvm use` always picks the newest 26.x patch with its security fixes; `engines` is `26.x`, which Vercel also follows.
 
 ```bash
 nvm use
