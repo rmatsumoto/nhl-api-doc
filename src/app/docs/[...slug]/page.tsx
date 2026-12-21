@@ -8,6 +8,7 @@ import { siteOrigin } from "@/lib/site";
 import { CopyPage } from "@/components/copy-page";
 import { EndpointHeader, ParamsTable, UpstreamChanges } from "@/components/endpoint-reference";
 import { Playground } from "@/components/playground";
+import { Toc } from "@/components/toc";
 import { Icon } from "@/components/icons";
 
 export function generateStaticParams() {
@@ -23,24 +24,6 @@ export async function generateMetadata(props: PageProps<"/docs/[...slug]">): Pro
     description: doc.description,
     alternates: { canonical: doc.url, types: { "text/markdown": `${doc.url}.md` } },
   };
-}
-
-function Toc({ items }: { items: TocItem[] }) {
-  if (!items.length) return null;
-  return (
-    <nav aria-label="On this page" className="text-[13px]">
-      <p className="mb-3 flex items-center gap-2 font-semibold text-fg">On this page</p>
-      <ul className="space-y-2 border-l border-border">
-        {items.map((t) => (
-          <li key={t.id} className={t.depth === 3 ? "pl-6" : "pl-3"}>
-            <a href={`#${t.id}`} className="text-fg-muted hover:text-fg">
-              {t.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
 }
 
 export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
