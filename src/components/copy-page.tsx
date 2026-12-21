@@ -15,7 +15,7 @@ export function CopyPage({ markdown, mdUrl }: { markdown: string; mdUrl: string 
   }
 
   function claudeUrl() {
-    const abs = new URL(mdUrl, window.location.origin).toString();
+    const abs = new URL(mdUrl, location.origin).href;
     const q = `Read ${abs} so I can ask questions about this NHL API endpoint.`;
     return `https://claude.ai/new?q=${encodeURIComponent(q)}`;
   }
@@ -24,7 +24,7 @@ export function CopyPage({ markdown, mdUrl }: { markdown: string; mdUrl: string 
     <div className="relative inline-flex shrink-0">
       <button
         type="button"
-        onClick={copy}
+        onClick={() => void copy()}
         className="inline-flex items-center gap-1.5 rounded-l-lg border border-border px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-bg-muted hover:text-fg"
       >
         <Icon name={copied ? "check" : "copy"} width={13} height={13} />
@@ -41,13 +41,13 @@ export function CopyPage({ markdown, mdUrl }: { markdown: string; mdUrl: string 
       </button>
       {open && (
         <div
-          className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-border bg-bg p-1 text-sm shadow-lg"
+          className="absolute top-full right-0 z-30 mt-1 w-64 rounded-lg border border-border bg-bg p-1 text-sm shadow-lg"
           onMouseLeave={() => setOpen(false)}
         >
           <button
             type="button"
             onClick={() => {
-              copy();
+              void copy();
               setOpen(false);
             }}
             className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-bg-muted"

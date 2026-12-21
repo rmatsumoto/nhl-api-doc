@@ -58,11 +58,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh font-sans">
         <a
           href="#content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-bg focus:px-3 focus:py-2"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-sm focus:bg-bg focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
-        <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur">
+        <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-sm">
           <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 lg:px-6">
             <MobileNav groups={groups} />
             <Link href="/docs/get-started/introduction" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
@@ -90,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <div className="mx-auto flex max-w-[1600px]">
-          <aside className="scroll-thin sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r border-border px-4 pt-6 lg:block">
+          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-72 shrink-0 scroll-thin overflow-y-auto border-r border-border px-4 pt-6 lg:block">
             <SidebarNav groups={groups} />
           </aside>
           <main id="content" className="min-w-0 flex-1">

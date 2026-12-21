@@ -43,7 +43,7 @@ const files = walk(path.join(process.cwd(), "content", "docs"));
 let failed = 0;
 for (const file of files) {
   const raw = fs.readFileSync(file, "utf8");
-  const { data } = matter(raw);
+  const data = matter(raw).data as { api: string; endpoints?: unknown };
   if (!Array.isArray(data.endpoints)) continue;
   const results: number[] = [];
   for (const ep of data.endpoints as { example: string }[]) {
@@ -52,7 +52,7 @@ for (const file of files) {
     console.log(`${code === 200 ? "ok  " : "FAIL"} ${code} ${data.api} ${ep.example}`);
     await sleep(DELAY_MS);
   }
-  const status = results.every((c) => c === 200) ? "working" : results.some((c) => c === 200) ? "partial" : "unavailable";
+  const status = results.every((c) => c === 200) ? "working" : results.includes(200) ? "partial" : "unavailable";
   if (status !== "working") failed++;
   if (write) {
     // Edit the two lines in place so the rest of the file keeps its formatting.

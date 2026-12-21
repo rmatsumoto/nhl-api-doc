@@ -19,7 +19,7 @@ export function MobileNav({ groups }: { groups: NavGroupData[] }) {
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="scroll-thin absolute inset-y-0 left-0 w-[85vw] max-w-xs overflow-y-auto border-r border-border bg-bg p-4">
+          <div className="absolute inset-y-0 left-0 w-[85vw] max-w-xs scroll-thin overflow-y-auto border-r border-border bg-bg p-4">
             <button
               type="button"
               onClick={() => setOpen(false)}

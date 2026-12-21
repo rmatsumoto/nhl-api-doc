@@ -67,7 +67,7 @@ export function SidebarNav({ groups, onNavigate }: { groups: NavGroupData[]; onN
                   {s.title}
                   <Icon name="chevronRight" width={14} height={14} className="transition-transform group-open/sub:rotate-90" />
                 </summary>
-                <ul className="ml-2.5 mt-0.5 space-y-0.5 border-l border-border pl-2">
+                <ul className="mt-0.5 ml-2.5 space-y-0.5 border-l border-border pl-2">
                   {s.pages.map((p) => (
                     <li key={p.url}>
                       <PageLink page={p} active={pathname === p.url} onNavigate={onNavigate} />

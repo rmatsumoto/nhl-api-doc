@@ -2,22 +2,30 @@ import "server-only";
 import { type Doc, getAllDocs, getNavigation, SITE } from "./content";
 import { BASES, isNowPath } from "./request";
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string) => s.replaceAll("|", "\\|").replaceAll("\n", " ");
 
 function endpointMarkdown(doc: Doc): string {
   const ep = doc.endpoint!;
   const base = BASES[ep.api];
   const out: string[] = [];
-  out.push(`**API:** ${ep.api === "web" ? "Web API" : "Stats API"} (\`${base}\`)  `);
-  out.push(`**Status:** ${ep.status} (checked ${ep.verified})`, "");
-  out.push("## Endpoints", "");
+  out.push(
+    `**API:** ${ep.api === "web" ? "Web API" : "Stats API"} (\`${base}\`)  `,
+    `**Status:** ${ep.status} (checked ${ep.verified})`,
+    "",
+    "## Endpoints",
+    "",
+  );
   for (const f of ep.endpoints) out.push(`- ${f.label}: \`GET ${f.path}\``);
   out.push("");
   for (const where of ["path", "query"] as const) {
     const ps = ep.params.filter((p) => p.in === where);
     if (!ps.length) continue;
-    out.push(`## ${where === "path" ? "Path" : "Query"} parameters`, "");
-    out.push("| Name | Type | Required | Description | Values | Example |", "| --- | --- | --- | --- | --- | --- |");
+    out.push(
+      `## ${where === "path" ? "Path" : "Query"} parameters`,
+      "",
+      "| Name | Type | Required | Description | Values | Example |",
+      "| --- | --- | --- | --- | --- | --- |",
+    );
     for (const p of ps) {
       const values = p.enum?.map((e) => `\`${e.value}\` (${e.label})`).join(", ") ?? "";
       const ex = p.example === undefined || p.example === null ? "" : `\`${p.example}\``;
@@ -56,7 +64,7 @@ export function docToMarkdown(doc: Doc, origin = ""): string {
   if (doc.body) parts.push(doc.body, "");
   if (doc.generated === "changes") parts.push(changesMarkdown());
   // Make site-relative links absolute so the Markdown works outside this site.
-  return parts.join("\n").replace(/\]\(\//g, `](${origin}/`).trim() + "\n";
+  return parts.join("\n").replaceAll("](/", `](${origin}/`).trim() + "\n";
 }
 
 export function llmsTxt(origin: string): string {

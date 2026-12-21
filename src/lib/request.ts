@@ -12,7 +12,7 @@ export function pathParamNames(template: string): string[] {
 }
 
 export function fillPath(template: string, values: Values): string {
-  return template.replace(/\{([^}]+)\}/g, (_, name: string) => encodeURIComponent(values[name] ?? `{${name}}`));
+  return template.replaceAll(/\{([^}]+)\}/g, (_, name: string) => encodeURIComponent(values[name] ?? `{${name}}`));
 }
 
 export function queryString(query: { name: string }[], values: Values): string {
@@ -21,7 +21,7 @@ export function queryString(query: { name: string }[], values: Values): string {
     const v = values[q.name];
     if (v !== undefined && v !== "") qs.set(q.name, v);
   }
-  const s = qs.toString().replace(/\+/g, "%20");
+  const s = qs.toString().replaceAll("+", "%20");
   return s ? `?${s}` : "";
 }
 

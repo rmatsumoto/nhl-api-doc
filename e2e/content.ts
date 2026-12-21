@@ -13,6 +13,22 @@ export interface ExpectedPage {
   title: string;
   file: string;
   endpoint: boolean;
+  /** Endpoint page whose examples fill every path parameter, so "Send request" is enabled. */
+  sendable: boolean;
+}
+
+interface Frontmatter {
+  title?: string;
+  endpoints?: { path: string }[];
+  params?: { name: string; in: string; example?: unknown }[];
+}
+
+/** Mirrors the Try-it panel: path parameters used by the first endpoint form need a value. */
+function isSendable(data: Frontmatter): boolean {
+  const form = data.endpoints?.[0];
+  if (!form) return false;
+  const used = new Set([...form.path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]));
+  return (data.params ?? []).every((p) => p.in !== "path" || !used.has(p.name) || (p.example ?? "") !== "");
 }
 
 const ROOT = path.join(process.cwd(), "content", "docs");
@@ -26,13 +42,14 @@ function walk(dir: string, segments: string[]): ExpectedPage[] {
       const full = path.join(dir, e.name);
       if (e.isDirectory()) return walk(full, [...segments, strip(e.name)]);
       if (!e.name.endsWith(".md")) return [];
-      const { data } = matter(fs.readFileSync(full, "utf8"));
+      const data = matter(fs.readFileSync(full, "utf8")).data as Frontmatter;
       return [
         {
           url: "/docs/" + [...segments, strip(e.name)].join("/"),
           title: String(data.title),
           file: path.relative(process.cwd(), full),
           endpoint: Array.isArray(data.endpoints),
+          sendable: isSendable(data),
         },
       ];
     });

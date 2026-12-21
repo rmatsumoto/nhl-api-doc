@@ -9,11 +9,11 @@ const ACTIVATION_LINE = 112;
 function subscribe(onChange: () => void) {
   window.addEventListener("scroll", onChange, { passive: true });
   window.addEventListener("resize", onChange);
-  window.addEventListener("hashchange", onChange);
+  globalThis.addEventListener("hashchange", onChange);
   return () => {
     window.removeEventListener("scroll", onChange);
     window.removeEventListener("resize", onChange);
-    window.removeEventListener("hashchange", onChange);
+    globalThis.removeEventListener("hashchange", onChange);
   };
 }
 
@@ -25,7 +25,7 @@ function currentSection(items: TocItem[]): string | undefined {
   // use the one the reader jumped to, or else the final section.
   const { scrollHeight, clientHeight } = document.documentElement;
   if (window.scrollY + clientHeight >= scrollHeight - 2) {
-    const target = items.find((t) => `#${encodeURI(t.id)}` === window.location.hash);
+    const target = items.find((t) => `#${encodeURI(t.id)}` === location.hash);
     if (target) {
       const y = top(target.id);
       if (y > ACTIVATION_LINE && y < clientHeight) return target.id;

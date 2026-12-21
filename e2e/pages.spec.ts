@@ -1,48 +1,53 @@
-import { expect, test } from "@playwright/test";
-import { pages } from "./content";
-import { stubProxy, watchErrors } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { pages, type ExpectedPage } from "./content";
+import { escapeRegExp, missingAnchors, sidewaysOverflow, stubProxy, waitForHydration, watchErrors } from "./helpers";
 
 test("every Markdown file in content/docs is a page", () => {
   expect(pages.length).toBeGreaterThan(0);
   const urls = pages.map((p) => p.url);
   expect(new Set(urls).size, "two files map to the same URL").toBe(urls.length);
-  for (const p of pages) expect(p.title, `${p.file} has no title`).not.toBe("undefined");
+  const untitled = pages.filter((p) => p.title === "undefined").map((p) => p.file);
+  expect(untitled, "files with no title").toEqual([]);
 });
 
-for (const doc of pages) {
+/** Opens a page and checks what every page must have. Returns the errors seen so far. */
+async function openPage(page: Page, doc: ExpectedPage, origin: string) {
+  const errors = watchErrors(page, origin);
+  await stubProxy(page);
+
+  const res = await page.goto(doc.url);
+  expect(res?.status()).toBe(200);
+  await waitForHydration(page);
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(doc.title);
+  await expect(page).toHaveTitle(new RegExp(escapeRegExp(doc.title)));
+  const sidebar = page.getByRole("navigation", { name: "Documentation" });
+  await expect(sidebar.locator(`a[href="${doc.url}"]`)).toHaveAttribute("aria-current", "page");
+  expect(await missingAnchors(page), "anchors with no matching id").toEqual([]);
+  expect(await sidewaysOverflow(page), "page scrolls sideways").toBe(0);
+  return errors;
+}
+
+for (const doc of pages.filter((p) => !p.endpoint)) {
   test(`renders ${doc.url}`, async ({ page, baseURL }) => {
-    const errors = watchErrors(page, new URL(baseURL!).origin);
-    await stubProxy(page);
+    const errors = await openPage(page, doc, new URL(baseURL!).origin);
+    expect(errors).toEqual([]);
+  });
+}
 
-    const res = await page.goto(doc.url);
-    expect(res?.status()).toBe(200);
-    await page.waitForLoadState("networkidle");
+for (const doc of pages.filter((p) => p.endpoint && p.sendable)) {
+  test(`renders ${doc.url} and sends a request`, async ({ page, baseURL }) => {
+    const errors = await openPage(page, doc, new URL(baseURL!).origin);
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByText('"stub": true')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(doc.title);
-    await expect(page).toHaveTitle(new RegExp(doc.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-
-    // The sidebar marks this page as current.
-    const sidebar = page.getByRole("navigation", { name: "Documentation" });
-    await expect(sidebar.locator(`a[href="${doc.url}"]`)).toHaveAttribute("aria-current", "page");
-
-    // Every same-page anchor (TOC, heading links, prose) points at an element that exists.
-    const missing = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="#"]')]
-        .map((a) => decodeURIComponent(a.getAttribute("href")!.slice(1)))
-        .filter((id) => id && !document.getElementById(id)),
-    );
-    expect(missing, "anchors with no matching id").toEqual([]);
-
-    if (doc.endpoint) {
-      // The Try-it panel renders; when the examples fill every required field, a request goes through.
-      const send = page.getByRole("button", { name: /^(Send request|Fill in )/ });
-      await expect(send).toBeVisible();
-      if (await send.isEnabled()) {
-        await send.click();
-        await expect(page.getByText('"stub": true')).toBeVisible();
-      }
-    }
-
+for (const doc of pages.filter((p) => p.endpoint && !p.sendable)) {
+  test(`renders ${doc.url} and asks for missing values`, async ({ page, baseURL }) => {
+    const errors = await openPage(page, doc, new URL(baseURL!).origin);
+    await expect(page.getByRole("button", { name: /^Fill in / })).toBeDisabled();
     expect(errors).toEqual([]);
   });
 }

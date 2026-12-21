@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { pages } from "./content";
-import { stubProxy, watchErrors } from "./helpers";
+import { sidewaysOverflow, stubProxy, waitForHydration, watchErrors } from "./helpers";
 
 const intro = "/docs/get-started/introduction";
-const endpoint = pages.find((p) => p.endpoint)!;
+const endpoint = pages.find((p) => p.endpoint && p.sendable)!;
 const longGuide = pages.find((p) => p.url === "/docs/get-started/concepts") ?? pages.find((p) => !p.endpoint)!;
 
 test.describe("routing", () => {
@@ -51,7 +51,7 @@ test.describe("routing", () => {
 test.describe("search", () => {
   test("Ctrl+K opens search; typing filters; Enter navigates", async ({ page }) => {
     await page.goto(intro);
-    await page.waitForLoadState("networkidle");
+    await waitForHydration(page);
     await page.keyboard.press("Control+k");
     const input = page.getByRole("textbox", { name: "Search documentation" });
     await expect(input).toBeFocused();
@@ -88,8 +88,7 @@ test("“On this page” highlights the section being read", async ({ page }) =>
   await page.goto(longGuide.url);
   const toc = page.getByRole("navigation", { name: "On this page" });
   const links = toc.getByRole("link");
-  const count = await links.count();
-  test.skip(count < 2, `${longGuide.url} has too few sections`);
+  expect(await links.count(), `${longGuide.url} needs at least two sections for this test`).toBeGreaterThanOrEqual(2);
 
   await expect(links.first()).toHaveAttribute("aria-current", "location");
   await expect(toc.locator('[aria-current="location"]')).toHaveCount(1);
@@ -115,7 +114,7 @@ test("Copy page puts the page's Markdown on the clipboard", async ({ page, conte
 test.describe("Try it playground", () => {
   test("switches snippet language and shows the response", async ({ page, baseURL }) => {
     const errors = watchErrors(page, new URL(baseURL!).origin);
-    await stubProxy(page, { players: [{ id: 8478402 }] });
+    await stubProxy(page, { players: [{ id: 8_478_402 }] });
     await page.goto(endpoint.url);
 
     // The page also holds a hidden copy of the playground for narrow screens.
@@ -126,9 +125,7 @@ test.describe("Try it playground", () => {
     await page.getByRole("tab", { name: "JavaScript" }).click();
     await expect(code).toContainText("await fetch(");
 
-    const send = page.getByRole("button", { name: /^(Send request|Fill in )/ });
-    test.skip(!(await send.isEnabled()), `${endpoint.url} has required fields without examples`);
-    await send.click();
+    await page.getByRole("button", { name: "Send request" }).click();
     await expect(page.getByText("8478402")).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -156,11 +153,10 @@ test.describe("mobile layout @mobile", () => {
     await expect(page.getByRole("button", { name: /^(Send request|Fill in )/ })).toBeVisible();
   });
 
-  test("pages do not scroll sideways", async ({ page }) => {
-    for (const url of [intro, endpoint.url]) {
-      await page.goto(url);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, url).toBeLessThanOrEqual(1);
-    }
-  });
+  for (const doc of pages) {
+    test(`${doc.url} does not scroll sideways`, async ({ page }) => {
+      await page.goto(doc.url);
+      expect(await sidewaysOverflow(page)).toBe(0);
+    });
+  }
 });

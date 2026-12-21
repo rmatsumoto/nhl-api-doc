@@ -73,6 +73,21 @@ export interface NavGroup {
   subgroups: { slug: string; title: string; pages: Doc[] }[];
 }
 
+/** Frontmatter as written in the .md files (YAML, so values are loosely typed). */
+interface Frontmatter {
+  title?: string;
+  description?: string;
+  order?: number;
+  generated?: Doc["generated"];
+  // Required on endpoint pages (those with `endpoints`).
+  api: ApiName;
+  endpoints?: EndpointForm[];
+  params?: Param[];
+  status: Endpoint["status"];
+  verified?: Date | string;
+  upstreamChanges?: string[];
+}
+
 const stripOrder = (name: string) => name.replace(/^\d+-/, "").replace(/\.md$/, "");
 
 function readGroupMeta(dir: string): { title: string; icon?: string } {
@@ -87,19 +102,21 @@ function sortedEntries(dir: string) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((e) => !e.name.startsWith("_") && !e.name.startsWith("."))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 function parseDoc(file: string, group: Doc["group"], subgroup?: Doc["subgroup"]): Doc {
   const raw = fs.readFileSync(file, "utf8");
-  const { data, content } = matter(raw);
+  const parsed = matter(raw);
+  const { content } = parsed;
+  const data = parsed.data as Frontmatter;
   const slug = [group.slug, ...(subgroup ? [subgroup.slug] : []), stripOrder(path.basename(file))];
   const doc: Doc = {
     slug,
     url: "/docs/" + slug.join("/"),
     title: String(data.title),
-    description: String(data.description ?? ""),
-    order: Number(data.order ?? 999),
+    description: data.description ?? "",
+    order: data.order ?? 999,
     body: content.trim(),
     file: path.relative(process.cwd(), file),
     group,
@@ -111,7 +128,7 @@ function parseDoc(file: string, group: Doc["group"], subgroup?: Doc["subgroup"])
       api: data.api,
       method: "GET",
       endpoints: data.endpoints,
-      params: (data.params ?? []).map((p: Param) => ({ ...p, required: Boolean(p.required) })),
+      params: (data.params ?? []).map((p) => ({ ...p, required: Boolean(p.required) })),
       status: data.status,
       verified: data.verified instanceof Date ? data.verified.toISOString().slice(0, 10) : String(data.verified),
       upstreamChanges: data.upstreamChanges ?? [],
@@ -134,7 +151,7 @@ export const getNavigation = cache((): NavGroup[] => {
       const pages = entries
         .filter((e) => e.isFile() && e.name.endsWith(".md"))
         .map((f) => parseDoc(path.join(gDir, f.name), group))
-        .sort(byOrder);
+        .toSorted(byOrder);
       const subgroups = entries
         .filter((e) => e.isDirectory())
         .map((s) => {
@@ -145,7 +162,7 @@ export const getNavigation = cache((): NavGroup[] => {
             pages: sortedEntries(sDir)
               .filter((e) => e.isFile() && e.name.endsWith(".md"))
               .map((f) => parseDoc(path.join(sDir, f.name), group, sub))
-              .sort(byOrder),
+              .toSorted(byOrder),
           };
         });
       return { ...group, pages, subgroups };

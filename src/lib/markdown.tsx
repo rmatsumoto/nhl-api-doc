@@ -13,7 +13,7 @@ import { visit } from "unist-util-visit";
 import { cacheLife } from "next/cache";
 import type { Root as MdRoot, Blockquote, Paragraph, Text } from "mdast";
 import type { Root as HastRoot, Element } from "hast";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { CopyButton } from "@/components/copy-button";
 
 export interface TocItem {
@@ -58,7 +58,7 @@ function collectToc(toc: TocItem[]) {
   return () => (tree: HastRoot) => {
     visit(tree, "element", (el: Element) => {
       if ((el.tagName === "h2" || el.tagName === "h3") && el.properties?.id) {
-        toc.push({ id: String(el.properties.id), text: textOf(el), depth: el.tagName === "h2" ? 2 : 3 });
+        toc.push({ id: el.properties.id, text: textOf(el), depth: el.tagName === "h2" ? 2 : 3 });
       }
     });
   };
@@ -93,7 +93,7 @@ function Figure({ children, ...props }: ComponentProps<"figure">) {
   return (
     <figure {...props} className="code-figure group relative">
       {raw && (
-        <div className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        <div className="absolute top-2 right-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
           <CopyButton text={raw} />
         </div>
       )}
@@ -107,10 +107,11 @@ function rehypeCodeRaw() {
   return (tree: HastRoot) => {
     visit(tree, "element", (el: Element) => {
       const props = el.properties ?? {};
-      if (el.tagName === "figure" && ("dataRehypePrettyCodeFigure" in props || "data-rehype-pretty-code-figure" in props)) {
-        const pre = el.children.find((c): c is Element => c.type === "element" && c.tagName === "pre");
-        if (pre) el.properties = { ...el.properties, "data-raw": textOf(pre) };
-      }
+      const isCodeFigure =
+        el.tagName === "figure" && ("dataRehypePrettyCodeFigure" in props || "data-rehype-pretty-code-figure" in props);
+      if (!isCodeFigure) return;
+      const pre = el.children.find((c): c is Element => c.type === "element" && c.tagName === "pre");
+      if (pre) el.properties = { ...el.properties, "data-raw": textOf(pre) };
     });
   };
 }
@@ -136,12 +137,13 @@ export async function renderMarkdown(source: string) {
     })
     .use(rehypeCodeRaw)
     .use(collectToc(toc));
-  const hast = (await processor.run(processor.parse(source))) as HastRoot;
+  const hast = await processor.run(processor.parse(source));
+  // The library types its result as the global JSX.Element, which React 19's types no longer declare.
   const content = toJsxRuntime(hast, {
     Fragment,
     jsx,
     jsxs,
     components: { a: Anchor, h2: Heading("h2"), h3: Heading("h3"), figure: Figure },
-  });
+  }) as ReactElement;
   return { content, toc };
 }

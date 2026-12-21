@@ -1,55 +1,55 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { pages } from "./content";
 
 /**
  * Link and export checks over raw HTTP (no browser), so they stay fast as pages are added.
  */
 
-const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
 const NOT_FOUND = /<meta name="robots" content="noindex"/;
+const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replaceAll("&amp;", "&"));
 const ids = (html: string) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+const isSiteLink = (href: string) => href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/_next/");
+const byText = (a: string, b: string) => a.localeCompare(b);
 
-test("no internal link is broken", async ({ request }) => {
-  test.setTimeout(180_000);
-  const html = new Map<string, string>();
-  for (const p of pages) {
-    const res = await request.get(p.url);
-    expect(res.status(), p.url).toBe(200);
-    const body = await res.text();
-    expect(body, `${p.url} rendered the not-found page`).not.toMatch(NOT_FOUND);
-    html.set(p.url, body);
-  }
+/** HTML of a path, or undefined when it's missing (an error status, or a not-found page sent with 200). */
+async function fetchPage(request: APIRequestContext, path: string): Promise<string | undefined> {
+  const res = await request.get(path);
+  if (!res.ok()) return undefined;
+  const body = await res.text();
+  return NOT_FOUND.test(body) ? undefined : body;
+}
 
-  // Every site-relative link, remembered with the first page that uses it.
+/** Every site-relative link on the given pages that leads to a missing page or #section. */
+async function brokenLinks(request: APIRequestContext, html: Map<string, string>): Promise<string[]> {
+  // Each link, remembered with the first page that uses it.
   const links = new Map<string, string>();
   for (const [from, body] of html) {
-    for (const href of hrefs(body)) {
-      if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/_next/")) continue;
-      if (!links.has(href)) links.set(href, from);
-    }
+    for (const href of hrefs(body).filter(isSiteLink)) if (!links.has(href)) links.set(href, from);
   }
-
   const broken: string[] = [];
   for (const [href, from] of links) {
-    const [path, hash = ""] = href.split("#");
-    let target = html.get(path);
-    if (target === undefined) {
-      const res = await request.get(path);
-      const body = res.ok() ? await res.text() : undefined;
-      // Belt and braces: a not-found page served with a 200 would still carry noindex.
-      if (body !== undefined && !NOT_FOUND.test(body)) target = body;
-    }
+    const [path, hash = ""] = href.split("#", 2);
+    const target = html.get(path) ?? (await fetchPage(request, path));
     if (target === undefined) broken.push(`${from} → ${href} (not found)`);
     else if (hash && !ids(target).has(decodeURIComponent(hash))) broken.push(`${from} → ${href} (no #${hash})`);
   }
-  expect(broken).toEqual([]);
+  return broken;
+}
+
+test("every page is served, and no internal link is broken", async ({ request }) => {
+  test.setTimeout(180_000);
+  const html = new Map<string, string>();
+  for (const p of pages) html.set(p.url, (await fetchPage(request, p.url)) ?? "");
+  const missing = [...html].filter(([, body]) => body === "").map(([url]) => url);
+  expect(missing, "pages that are missing or render the not-found page").toEqual([]);
+  expect(await brokenLinks(request, html)).toEqual([]);
 });
 
 test("the sidebar lists exactly the pages in content/docs", async ({ request }) => {
   const body = await (await request.get(pages[0].url)).text();
-  const nav = body.match(/<nav aria-label="Documentation"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const nav = /<nav aria-label="Documentation"[\s\S]*?<\/nav>/.exec(body)?.[0] ?? "";
   const listed = hrefs(nav).filter((h) => h.startsWith("/docs/"));
-  expect([...listed].sort()).toEqual(pages.map((p) => p.url).sort());
+  expect(listed.toSorted(byText)).toEqual(pages.map((p) => p.url).toSorted(byText));
 });
 
 for (const doc of pages) {

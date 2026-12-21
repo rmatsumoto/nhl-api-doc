@@ -17,7 +17,6 @@ async function fetchNhl(url: string): Promise<Upstream> {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "nhl-api-doc (+https://github.com/rmatsumoto/nhl-api-doc)", Accept: "application/json" },
-      redirect: "follow",
       signal: AbortSignal.timeout(15_000),
     });
     const body = await res.text();

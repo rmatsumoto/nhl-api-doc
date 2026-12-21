@@ -35,7 +35,7 @@ export function Search({ items }: { items: SearchItem[] }) {
     ? items
         .map((i) => ({ i, s: score(i, terms) }))
         .filter((r) => r.s > 0)
-        .sort((a, b) => b.s - a.s)
+        .toSorted((a, b) => b.s - a.s)
         .slice(0, 12)
         .map((r) => r.i)
     : items.slice(0, 8);
@@ -58,16 +58,16 @@ export function Search({ items }: { items: SearchItem[] }) {
   // Global shortcut: ⌘K / Ctrl+K and "/" open search.
   const onShortcut = useEffectEvent((e: KeyboardEvent) => {
     const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
-      e.preventDefault();
-      if (dialog.current?.open) hide();
-      else show();
-    }
+    const shortcut = (e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing);
+    if (!shortcut) return;
+    e.preventDefault();
+    if (dialog.current?.open) hide();
+    else show();
   });
   useEffect(() => {
     const handler = (e: KeyboardEvent) => onShortcut(e);
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    globalThis.addEventListener("keydown", handler);
+    return () => globalThis.removeEventListener("keydown", handler);
   }, []);
 
   function onInputKey(e: React.KeyboardEvent) {
@@ -91,7 +91,7 @@ export function Search({ items }: { items: SearchItem[] }) {
       >
         <Icon name="search" />
         <span className="flex-1 truncate text-left">Search endpoints…</span>
-        <kbd className="hidden rounded border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd>
+        <kbd className="hidden rounded-sm border border-border px-1.5 font-mono text-[11px] sm:inline">⌘K</kbd>
       </button>
       <dialog
         ref={dialog}
@@ -115,9 +115,9 @@ export function Search({ items }: { items: SearchItem[] }) {
                 aria-label="Search documentation"
                 className="h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-subtle"
               />
-              <kbd className="rounded border border-border px-1.5 font-mono text-[11px] text-fg-subtle">esc</kbd>
+              <kbd className="rounded-sm border border-border px-1.5 font-mono text-[11px] text-fg-subtle">esc</kbd>
             </div>
-            <ul className="scroll-thin max-h-[60vh] overflow-y-auto p-2" role="listbox">
+            <ul className="max-h-[60vh] scroll-thin overflow-y-auto p-2" role="listbox">
               {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-fg-subtle">No results</li>}
               {results.map((r, i) => (
                 <li key={r.url} role="option" aria-selected={i === active}>

@@ -66,12 +66,26 @@ nvm use
 npm install
 npm run dev          # http://localhost:3000
 npm run build        # production build (prerenders every page)
-npm run typecheck
-npm run lint
+npm test             # everything below must pass: typecheck, lint, CSS lint, e2e
 npm run verify       # call every endpoint example against the live API
 ```
 
 `npm run verify -- --write` also updates each page's `status` and `verified` date.
+
+### Required checks
+
+`npm test` runs these in order and stops at the first failure. CI (`.github/workflows/ci.yml`) runs the same steps on every push to `main` and every pull request.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run typecheck` | TypeScript, with Next.js route types |
+| `npm run lint` | ESLint, warnings count as failures: ESLint and typescript-eslint recommended (type-aware), `eslint-config-next` (Core Web Vitals, React Hooks v7 with the React Compiler rules, jsx-a11y), unicorn's modern-ECMAScript rules, Tailwind v4 class checks (unknown, conflicting, deprecated or non-canonical classes, class order) and Playwright rules for `e2e/` |
+| `npm run lint:css` | Stylelint standard config with Tailwind v4 directives allowed and v3 syntax (`@tailwind`, `@config`, `theme()`) rejected |
+| `npm run test:e2e` | The Playwright suite below |
+
+`npm run check` runs the first three without the browser tests. `npm run lint:fix` applies the automatic fixes (class order, canonical classes, modern syntax, CSS formatting).
+
+Custom CSS goes in `src/app/globals.css`: reusable single-purpose classes as `@utility`, styles for rendered Markdown under `@layer components`. The Tailwind lint knows both, so an unknown class name in a component is an error.
 
 ### End-to-end tests
 
@@ -87,6 +101,7 @@ E2E_BASE_URL=http://localhost:3000 npm run test:e2e   # test a server that's alr
 The page list comes straight from `content/docs`, so a new `.md` file is tested with no test changes. For every page, the tests check that:
 
 - it returns 200 and shows its title, with no console errors, hydration errors or failed requests
+- it doesn't scroll sideways, on desktop and on a phone
 - the sidebar marks it as current, and every `#anchor` on it points at a real heading
 - on endpoint pages, the Try-it panel renders and sends a request (to a stubbed proxy: the tests never call the live NHL API)
 - its `.md` export, `llms.txt` and `llms-full.txt` include it

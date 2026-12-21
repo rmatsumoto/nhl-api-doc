@@ -129,7 +129,7 @@ export function Playground({ api, forms, params }: { api: keyof typeof BASES; fo
         </div>
         <CopyButton text={code} />
       </div>
-      <pre className="scroll-thin max-h-48 overflow-auto whitespace-pre-wrap break-all bg-bg-subtle px-4 py-3 font-mono text-[12.5px] leading-relaxed text-fg">
+      <pre className="max-h-48 scroll-thin overflow-auto bg-bg-subtle px-4 py-3 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap text-fg">
         {code}
       </pre>
 
@@ -145,7 +145,7 @@ export function Playground({ api, forms, params }: { api: keyof typeof BASES; fo
                   role="tab"
                   aria-selected={formIndex === i}
                   onClick={() => setFormIndex(i)}
-                  className={`rounded px-2 py-0.5 text-xs ${formIndex === i ? "bg-accent-soft font-medium text-accent" : "text-fg-muted"}`}
+                  className={`rounded-sm px-2 py-0.5 text-xs ${formIndex === i ? "bg-accent-soft font-medium text-accent" : "text-fg-muted"}`}
                 >
                   {f.label}
                 </button>
@@ -188,7 +188,7 @@ export function Playground({ api, forms, params }: { api: keyof typeof BASES; fo
             {result && <CopyButton text={shown} label="Copy" />}
           </div>
           {result && (
-            <pre className="scroll-thin max-h-[28rem] overflow-auto px-4 py-3 font-mono text-[12px] leading-relaxed text-fg-muted">
+            <pre className="max-h-112 scroll-thin overflow-auto px-4 py-3 font-mono text-[12px] leading-relaxed text-fg-muted">
               {shown.length > MAX_SHOWN ? shown.slice(0, MAX_SHOWN) + "\n\n… truncated in the viewer. Copy or open the URL for the full response." : shown}
             </pre>
           )}

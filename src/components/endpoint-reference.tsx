@@ -30,7 +30,7 @@ export function EndpointHeader({ endpoint }: { endpoint: Endpoint }) {
       {endpoint.endpoints.map((f) => (
         <div key={f.path} className="flex items-center gap-3 rounded-xl border border-border bg-bg-subtle px-3 py-2.5">
           <span className="rounded-md bg-ok/15 px-2 py-0.5 font-mono text-[11px] font-bold text-ok">{endpoint.method}</span>
-          <code className="min-w-0 flex-1 break-all font-mono text-[13px] text-fg">
+          <code className="min-w-0 flex-1 font-mono text-[13px] break-all text-fg">
             <span className="text-fg-subtle">{BASES[endpoint.api].replace("https://", "")}</span>
             <PathWithParams path={f.path} />
           </code>
@@ -53,7 +53,7 @@ function ParamRow({ p }: { p: Param }) {
         <code className="font-mono text-[13.5px] font-semibold text-fg">{p.name}</code>
         <span className="font-mono text-xs text-fg-subtle">{p.type}</span>
         {p.required ? (
-          <span className="rounded bg-bad/10 px-1.5 text-[11px] font-medium text-bad">required</span>
+          <span className="rounded-sm bg-bad/10 px-1.5 text-[11px] font-medium text-bad">required</span>
         ) : (
           <span className="text-[11px] text-fg-subtle">optional</span>
         )}
@@ -80,10 +80,10 @@ function ParamRow({ p }: { p: Param }) {
 
 /** Minimal inline Markdown for parameter descriptions: `code` and [links](url). Input is our own content. */
 function inlineCode(s: string) {
-  const esc = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return esc
-    .replace(/`([^`]+)`/g, '<code class="rounded bg-bg-muted px-1 font-mono text-[0.85em] text-fg">$1</code>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a class="font-medium text-fg underline decoration-accent underline-offset-2" href="$2">$1</a>');
+    .replaceAll(/`([^`]+)`/g, '<code class="rounded bg-bg-muted px-1 font-mono text-[0.85em] text-fg">$1</code>')
+    .replaceAll(/\[([^\]]+)\]\(([^)]+)\)/g, '<a class="font-medium text-fg underline decoration-accent underline-offset-2" href="$2">$1</a>');
 }
 
 export function ParamsTable({ endpoint }: { endpoint: Endpoint }) {
@@ -96,7 +96,7 @@ export function ParamsTable({ endpoint }: { endpoint: Endpoint }) {
     <div className="space-y-8">
       {groups.map((g) => (
         <section key={g.title}>
-          <h2 id={g.title.toLowerCase().replace(/\s+/g, "-")} className="scroll-mt-24 border-b border-border pb-2 text-lg font-semibold">
+          <h2 id={g.title.toLowerCase().replaceAll(/\s+/g, "-")} className="scroll-mt-24 border-b border-border pb-2 text-lg font-semibold">
             {g.title}
           </h2>
           <ul>

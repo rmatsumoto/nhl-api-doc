@@ -45,7 +45,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
 
   return (
     <div className="flex gap-10 px-4 py-8 sm:px-8 lg:px-12">
-      <article className={`min-w-0 flex-1 ${ep ? "max-w-3xl" : "max-w-[46rem]"}`}>
+      <article className={`min-w-0 flex-1 ${ep ? "max-w-3xl" : "max-w-184"}`}>
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-fg-subtle">
           <span className="font-medium text-accent">{doc.group.title}</span>
           {doc.subgroup && (
@@ -56,7 +56,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
           )}
         </nav>
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-fg">{doc.title}</h1>
+          <h1 className="text-[1.9rem] leading-tight font-semibold tracking-tight text-fg">{doc.title}</h1>
           <div className="pt-1.5">
             <CopyPage markdown={docToMarkdown(doc, siteOrigin())} mdUrl={`${doc.url}.md`} />
           </div>
@@ -119,7 +119,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
       </article>
 
       <aside className={`hidden shrink-0 xl:block ${ep ? "w-[440px]" : "w-56"}`}>
-        <div className="scroll-thin sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pb-6">
+        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] scroll-thin overflow-y-auto pb-6">
           {ep ? <Playground api={ep.api} forms={ep.endpoints} params={ep.params} /> : <Toc items={fullToc} />}
         </div>
       </aside>
