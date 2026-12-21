@@ -94,6 +94,10 @@ The page list comes straight from `content/docs`, so a new `.md` file is tested 
 
 Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, proxy input checks, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
 
+### Pull requests
+
+`main` only changes through pull requests. GitHub Actions (`.github/workflows/ci.yml`) runs the type check, lint and end-to-end tests on every PR, and it can't be merged until they pass. When an end-to-end test fails, the run keeps the Playwright report as a download for 7 days.
+
 ### Stack
 
 - Next.js 16 (App Router, Turbopack, Cache Components, React Compiler), React 19.3, Tailwind CSS 4
