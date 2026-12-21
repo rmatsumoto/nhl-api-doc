@@ -32,6 +32,8 @@ export default defineConfig([
       "unicorn/prefer-ternary": "off",
       // Contradicts unicorn/prefer-global-this for window APIs; keep the explicit globalThis.
       "unicorn/no-unnecessary-global-this": "off",
+      // Number("96px") is NaN; CSS lengths from getComputedStyle need parseFloat.
+      "unicorn/prefer-number-coercion": "off",
     },
   },
   {

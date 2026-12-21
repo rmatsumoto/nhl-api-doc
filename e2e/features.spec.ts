@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { pages } from "./content";
-import { sidewaysOverflow, stubProxy, waitForHydration, watchErrors } from "./helpers";
+import { escapeRegExp, sidewaysOverflow, stubProxy, waitForHydration, watchErrors } from "./helpers";
 
 const intro = "/docs/get-started/introduction";
 const endpoint = pages.find((p) => p.endpoint && p.sendable)!;
@@ -100,6 +100,68 @@ test("“On this page” highlights the section being read", async ({ page }) =>
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(links.last()).toHaveAttribute("aria-current", "location");
   await expect(toc.locator('[aria-current="location"]')).toHaveCount(1);
+});
+
+test.describe("“On this page” links", () => {
+  /** Opens a long guide and returns its last TOC link, the heading it targets, and where the page should stop. */
+  async function lastSection(page: Page) {
+    await page.goto(longGuide.url);
+    await waitForHydration(page);
+    const link = page.getByRole("navigation", { name: "On this page" }).getByRole("link").last();
+    const hash = (await link.getAttribute("href"))!;
+    const heading = page.locator(`[id="${decodeURIComponent(hash.slice(1))}"]`);
+    // The heading's top minus its scroll margin, unless the page ends first.
+    const target = await heading.evaluate((el) =>
+      Math.min(
+        Math.round(el.getBoundingClientRect().top + window.scrollY - Number.parseFloat(getComputedStyle(el).scrollMarginTop)),
+        document.documentElement.scrollHeight - window.innerHeight,
+      ),
+    );
+    expect(target, "the section must be far enough down to scroll to").toBeGreaterThan(200);
+    return { link, hash, heading, target };
+  }
+
+  const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+  test("animate the scroll to the section and update the URL", async ({ page }) => {
+    const { link, hash, heading, target } = await lastSection(page);
+    await link.click();
+    // Sample the scroll position frame by frame: an animation passes through positions in between.
+    const positions = await page.evaluate(
+      () =>
+        new Promise<number[]>((resolve) => {
+          const seen: number[] = [];
+          const end = performance.now() + 200;
+          const sample = () => {
+            seen.push(Math.round(window.scrollY));
+            if (performance.now() < end) requestAnimationFrame(sample);
+            else resolve(seen);
+          };
+          requestAnimationFrame(sample);
+        }),
+    );
+    expect(positions.some((y) => y > 1 && y < target - 1), `scroll positions: ${positions.join(", ")}`).toBe(true);
+    await expect.poll(() => scrollY(page)).toBeGreaterThanOrEqual(target - 1);
+    expect(await scrollY(page)).toBeLessThanOrEqual(target + 1);
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(hash)}$`));
+    await expect(heading).toBeFocused();
+  });
+
+  test("jump without animation when the reader prefers reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { link, hash, target } = await lastSection(page);
+    await link.click();
+    expect(Math.abs((await scrollY(page)) - target)).toBeLessThanOrEqual(1);
+    await expect(page).toHaveURL(new RegExp(`${escapeRegExp(hash)}$`));
+  });
+
+  test("Back returns to where the reader was", async ({ page }) => {
+    const { link } = await lastSection(page);
+    await link.click();
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(page).toHaveURL(longGuide.url);
+  });
 });
 
 test("Copy page puts the page's Markdown on the clipboard", async ({ page, context }) => {

@@ -36,6 +36,32 @@ function currentSection(items: TocItem[]): string | undefined {
   return (items.findLast((t) => top(t.id) <= ACTIVATION_LINE) ?? items[0])?.id;
 }
 
+/**
+ * Animates the jump to a section instead of the browser's instant anchor jump. Modified clicks
+ * (new tab, new window) keep their default, and readers who ask for reduced motion get an
+ * instant jump.
+ */
+function scrollToSection(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  e.preventDefault();
+
+  // Update the hash first: currentSection() reads it while the page scrolls.
+  if (location.hash !== `#${encodeURI(id)}`) history.pushState(null, "", `#${id}`);
+
+  const margin = Number.parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({
+    top: heading.getBoundingClientRect().top + window.scrollY - margin,
+    behavior: reduceMotion ? "instant" : "smooth",
+  });
+
+  // Like a native anchor jump, move keyboard focus to the section without scrolling again.
+  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
 export function Toc({ items }: { items: TocItem[] }) {
   const active = useSyncExternalStore(
     subscribe,
@@ -65,6 +91,7 @@ export function Toc({ items }: { items: TocItem[] }) {
             <a
               href={`#${t.id}`}
               aria-current={t.id === active ? "location" : undefined}
+              onClick={(e) => scrollToSection(e, t.id)}
               className={`-ml-px block border-l py-1 transition-colors ${t.depth === 3 ? "pl-6" : "pl-3"} ${
                 t.id === active ? "border-accent font-medium text-accent" : "border-transparent text-fg-muted hover:text-fg"
               }`}
