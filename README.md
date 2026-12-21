@@ -73,6 +73,27 @@ npm run verify       # call every endpoint example against the live API
 
 `npm run verify -- --write` also updates each page's `status` and `verified` date.
 
+### End-to-end tests
+
+Playwright tests in `e2e/` check the production build. Run them after adding a feature or a page.
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e                  # builds, serves on :3200, runs everything
+npm run test:e2e:ui               # same, in Playwright's UI mode
+E2E_BASE_URL=http://localhost:3000 npm run test:e2e   # test a server that's already running
+```
+
+The page list comes straight from `content/docs`, so a new `.md` file is tested with no test changes. For every page, the tests check that:
+
+- it returns 200 and shows its title, with no console errors, hydration errors or failed requests
+- the sidebar marks it as current, and every `#anchor` on it points at a real heading
+- on endpoint pages, the Try-it panel renders and sends a request (to a stubbed proxy: the tests never call the live NHL API)
+- its `.md` export, `llms.txt` and `llms-full.txt` include it
+- no site-relative link anywhere on the site leads to a missing page or section
+
+Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, proxy input checks, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
+
 ### Stack
 
 - Next.js 16 (App Router, Turbopack, Cache Components, React Compiler), React 19.3, Tailwind CSS 4
