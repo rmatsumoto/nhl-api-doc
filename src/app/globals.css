@@ -62,6 +62,11 @@
     background: var(--bg);
     color: var(--fg);
   }
+
+  /* Tailwind 4 leaves buttons with the default arrow. Disabled ones keep it. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 /* Styles for HTML that Markdown renders, where utility classes can't be added. */
