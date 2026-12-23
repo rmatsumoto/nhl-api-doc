@@ -51,7 +51,7 @@ function CategoryCard({ group }: { group: NavGroup }) {
 export default async function HomePage() {
   const home = getHome();
   const { content } = await renderMarkdown(home.body);
-  const groups = getNavigation();
+  const groups = getNavigation().filter((g) => !g.standalone);
 
   return (
     <div className="relative isolate overflow-hidden">

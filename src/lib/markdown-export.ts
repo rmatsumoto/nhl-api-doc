@@ -62,6 +62,10 @@ export function docToMarkdown(doc: Doc, origin = ""): string {
   const parts = [`# ${doc.title}`, "", doc.description, ""];
   if (doc.endpoint) parts.push(endpointMarkdown(doc));
   if (doc.body) parts.push(doc.body, "");
+  if (doc.teams) {
+    const rows = doc.teams.map((t) => `| ${t.name} | \`${t.abbrev}\` | ${t.id} |`);
+    parts.push("## Team IDs", "", "| Team | Abbrev | ID |", "| --- | --- | --- |", ...rows, "");
+  }
   if (doc.generated === "changes") parts.push(changesMarkdown());
   // Make site-relative links absolute so the Markdown works outside this site.
   return parts.join("\n").replaceAll("](/", `](${origin}/`).trim() + "\n";

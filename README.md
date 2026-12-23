@@ -21,6 +21,7 @@ content/docs/
   01-get-started/        ← folder = sidebar group and homepage card (NN- prefix sets order, dropped from URLs)
     _group.md            ← group title, icon, card description, `featured: true` for the highlighted card
     introduction.md      ← a guide page
+  01-id-lookup.md        ← a file here is a category that is itself a page (its `teams` list feeds the ID lookup)
   02-nhl-edge/
     01-teams/            ← subgroup
       team-detail.md     ← an endpoint page

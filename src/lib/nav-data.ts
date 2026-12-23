@@ -15,6 +15,7 @@ export function navData(): NavGroupData[] {
       slug: g.slug,
       title: g.title,
       icon: g.icon,
+      standalone: g.standalone,
       pages: g.pages.map(page),
       subgroups: g.subgroups.map((s) => ({ slug: s.slug, title: s.title, pages: s.pages.map(page) })),
     };

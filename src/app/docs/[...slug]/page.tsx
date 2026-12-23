@@ -7,6 +7,7 @@ import { changesMarkdown, docToMarkdown } from "@/lib/markdown-export";
 import { siteOrigin } from "@/lib/site";
 import { CopyPage } from "@/components/copy-page";
 import { EndpointHeader, ParamsTable, UpstreamChanges } from "@/components/endpoint-reference";
+import { IdLookup } from "@/components/id-lookup";
 import { Playground } from "@/components/playground";
 import { Toc } from "@/components/toc";
 import { Icon } from "@/components/icons";
@@ -48,11 +49,14 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
       ]
     : toc;
 
+  let width = ep ? "max-w-3xl" : "max-w-184";
+  if (doc.teams) width = "mx-auto max-w-5xl";
+
   return (
     <div className="flex gap-10 px-4 py-8 sm:px-8 lg:px-12">
-      <article className={`min-w-0 flex-1 ${ep ? "max-w-3xl" : "max-w-184"}`}>
+      <article className={`min-w-0 flex-1 ${width}`}>
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-fg-subtle">
-          <span className="font-medium text-accent">{doc.group.title}</span>
+          <span className="font-medium text-accent">{doc.teams ? "Tools" : doc.group.title}</span>
           {doc.subgroup && (
             <>
               <Icon name="chevronRight" width={12} height={12} />
@@ -79,6 +83,8 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
             <ParamsTable endpoint={ep} />
           </div>
         )}
+
+        {doc.teams && <IdLookup teams={doc.teams} />}
 
         <div className="prose mt-8">{content}</div>
 
@@ -123,11 +129,13 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
         </footer>
       </article>
 
-      <aside className={`hidden shrink-0 xl:block ${ep ? "w-[440px]" : "w-56"}`}>
-        <div className="sticky top-20 max-h-[calc(100dvh-6rem)] scroll-thin overflow-y-auto pb-6">
-          {ep ? <Playground api={ep.api} forms={ep.endpoints} params={ep.params} /> : <Toc items={fullToc} />}
-        </div>
-      </aside>
+      {!doc.teams && (
+        <aside className={`hidden shrink-0 xl:block ${ep ? "w-[440px]" : "w-56"}`}>
+          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] scroll-thin overflow-y-auto pb-6">
+            {ep ? <Playground api={ep.api} forms={ep.endpoints} params={ep.params} /> : <Toc items={fullToc} />}
+          </div>
+        </aside>
+      )}
     </div>
   );
 }

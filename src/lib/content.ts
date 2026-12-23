@@ -8,6 +8,7 @@ import matter from "gray-matter";
  * Content model. Every page is a Markdown file under content/docs.
  * Folders and files may carry a `NN-` prefix for ordering; it is dropped from URLs.
  * A folder's `_group.md` holds its sidebar title (and icon for top-level groups).
+ * A file directly in content/docs is a category that is itself a page, with nothing under it.
  */
 
 export const CONTENT_DIR = path.join(process.cwd(), "content", "docs");
@@ -49,6 +50,12 @@ export interface Endpoint {
   upstreamChanges: string[];
 }
 
+export interface Team {
+  name: string;
+  abbrev: string;
+  id: number;
+}
+
 export interface Doc {
   /** URL segments under /docs, e.g. ["nhl-edge", "skaters", "skater-detail"] */
   slug: string[];
@@ -63,6 +70,8 @@ export interface Doc {
   subgroup?: { slug: string; title: string };
   endpoint?: Endpoint;
   generated?: "changes";
+  /** Set on the ID lookup page: the teams its pickers offer. */
+  teams?: Team[];
 }
 
 export interface NavGroup {
@@ -73,6 +82,8 @@ export interface NavGroup {
   description?: string;
   /** Highlighted on the homepage (`featured: true` in _group.md). */
   featured?: boolean;
+  /** The category is a single page: the sidebar links it directly, and `pages` holds just that page. */
+  standalone?: boolean;
   pages: Doc[];
   subgroups: { slug: string; title: string; pages: Doc[] }[];
 }
@@ -81,8 +92,10 @@ export interface NavGroup {
 interface Frontmatter {
   title?: string;
   description?: string;
+  icon?: string;
   order?: number;
   generated?: Doc["generated"];
+  teams?: Team[];
   // Required on endpoint pages (those with `endpoints`).
   api: ApiName;
   endpoints?: EndpointForm[];
@@ -114,12 +127,15 @@ function sortedEntries(dir: string) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-function parseDoc(file: string, group: Doc["group"], subgroup?: Doc["subgroup"]): Doc {
+/** `parent` is omitted for a standalone page, which is its own category. */
+function parseDoc(file: string, parent?: Doc["group"], subgroup?: Doc["subgroup"]): Doc {
   const raw = fs.readFileSync(file, "utf8");
   const parsed = matter(raw);
   const { content } = parsed;
   const data = parsed.data as Frontmatter;
-  const slug = [group.slug, ...(subgroup ? [subgroup.slug] : []), stripOrder(path.basename(file))];
+  const name = stripOrder(path.basename(file));
+  const group = parent ?? { slug: name, title: String(data.title), icon: data.icon };
+  const slug = [...(parent ? [parent.slug] : []), ...(subgroup ? [subgroup.slug] : []), name];
   const doc: Doc = {
     slug,
     url: "/docs/" + slug.join("/"),
@@ -131,6 +147,7 @@ function parseDoc(file: string, group: Doc["group"], subgroup?: Doc["subgroup"])
     group,
     subgroup,
     generated: data.generated,
+    teams: data.teams,
   };
   if (Array.isArray(data.endpoints)) {
     doc.endpoint = {
@@ -151,8 +168,12 @@ const byOrder = (a: Doc, b: Doc) => a.order - b.order || a.title.localeCompare(b
 /** All navigation groups, in sidebar order. Memoized per request. */
 export const getNavigation = cache((): NavGroup[] => {
   return sortedEntries(CONTENT_DIR)
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() || e.name.endsWith(".md"))
     .map((g) => {
+      if (g.isFile()) {
+        const doc = parseDoc(path.join(CONTENT_DIR, g.name));
+        return { ...doc.group, description: doc.description, standalone: true, pages: [doc], subgroups: [] };
+      }
       const gDir = path.join(CONTENT_DIR, g.name);
       const { description, featured, ...meta } = readGroupMeta(gDir);
       const group = { slug: stripOrder(g.name), ...meta };
