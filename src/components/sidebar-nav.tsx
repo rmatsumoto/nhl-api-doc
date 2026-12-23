@@ -22,6 +22,7 @@ function PageLink({ page, active, onNavigate }: { page: NavPage; active: boolean
   return (
     <Link
       href={page.url}
+      prefetch={true}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13.5px] leading-snug transition-colors ${

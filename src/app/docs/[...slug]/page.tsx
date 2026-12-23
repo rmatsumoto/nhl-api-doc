@@ -11,6 +11,11 @@ import { Playground } from "@/components/playground";
 import { Toc } from "@/components/toc";
 import { Icon } from "@/components/icons";
 
+// No shared loading shell: a <Suspense> fallback would replace the article in the prerendered HTML,
+// hiding it from readers without JavaScript (AI crawlers included). Pages are static, so links
+// use prefetch={true} to load the whole page before the click instead.
+export const instant = false;
+
 export function generateStaticParams() {
   return getAllDocs().map((d) => ({ slug: d.slug }));
 }
@@ -80,7 +85,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
         <footer className="mt-14 border-t border-border pt-6">
           <div className="grid gap-3 sm:grid-cols-2">
             {prev ? (
-              <Link href={prev.url} className="group rounded-xl border border-border p-4 hover:border-accent">
+              <Link href={prev.url} prefetch={true} className="group rounded-xl border border-border p-4 hover:border-accent">
                 <span className="text-xs text-fg-subtle">Previous</span>
                 <span className="mt-1 flex items-center gap-1 font-medium text-fg">
                   <Icon name="chevronLeft" width={14} height={14} />
@@ -91,7 +96,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
               <span />
             )}
             {next && (
-              <Link href={next.url} className="group rounded-xl border border-border p-4 text-right hover:border-accent">
+              <Link href={next.url} prefetch={true} className="group rounded-xl border border-border p-4 text-right hover:border-accent">
                 <span className="text-xs text-fg-subtle">Next</span>
                 <span className="mt-1 flex items-center justify-end gap-1 font-medium text-fg">
                   {next.title}
