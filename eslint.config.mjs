@@ -55,5 +55,5 @@ export default defineConfig([
     files: ["e2e/**/*.ts"],
     extends: [playwright.configs["flat/recommended"]],
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
+  globalIgnores([".yarn/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
 ]);

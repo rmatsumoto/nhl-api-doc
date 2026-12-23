@@ -1,8 +1,8 @@
 /**
  * Calls every endpoint example in content/docs against the live NHL APIs and reports the result.
  *
- *   npm run verify            # report only
- *   npm run verify -- --write # also update `status` and `verified` in each file's frontmatter
+ *   yarn verify         # report only
+ *   yarn verify --write # also update `status` and `verified` in each file's frontmatter
  *
  * Requests are spaced out because api-web.nhle.com is rate-limited.
  */

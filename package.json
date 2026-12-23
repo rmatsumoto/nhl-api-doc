@@ -13,8 +13,8 @@
     "test:e2e:ui": "playwright test --ui",
     "lint:css": "stylelint \"**/*.css\" --max-warnings 0",
     "lint:fix": "eslint . --fix && stylelint \"**/*.css\" --fix",
-    "check": "npm run typecheck && npm run lint && npm run lint:css",
-    "test": "npm run check && npm run test:e2e"
+    "check": "yarn typecheck && yarn lint && yarn lint:css",
+    "test": "yarn check && yarn test:e2e"
   },
   "dependencies": {
     "@shikijs/transformers": "^4.6.1",
@@ -57,5 +57,6 @@
   },
   "engines": {
     "node": "26.x"
-  }
+  },
+  "packageManager": "yarn@4.19.0"
 }
