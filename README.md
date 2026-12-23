@@ -110,6 +110,21 @@ The page list comes straight from `content/docs`, so a new `.md` file is tested 
 
 Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, proxy input checks, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
 
+### Rate limit (Vercel)
+
+The Try-it proxy is meant to allow 20 requests a minute per IP address. A Vercel Firewall rule enforces this, not the code, so it only applies once the rule is published on the deployed project (local servers have no limit). In the Vercel project, open **Firewall → Configure → New Rule**:
+
+| Field | Value |
+| --- | --- |
+| If | Request Path, starts with, `/api/nhl/` |
+| Then | Rate Limit, Fixed Window |
+| Time window | 60s |
+| Request limit | 20 |
+| Key | IP |
+| Action | Too Many Requests (429) |
+
+Save the rule, then **Review Changes → Publish**. The Try-it panel already shows a "Too many requests" message when the rule blocks someone, and the note under its button states the limit, so update `src/components/playground.tsx` if you change the number. The free plan includes one rate-limit rule per project. Counts are kept per Vercel region, so the limit is approximate.
+
 ### Stack
 
 - Next.js 16 (App Router, Turbopack, Cache Components, React Compiler), React 19.3, Tailwind CSS 4

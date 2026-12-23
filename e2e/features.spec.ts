@@ -237,6 +237,24 @@ test.describe("Try it playground", () => {
     expect(errors).toEqual([]);
   });
 
+  test("explains the site's own rate limit, but shows an NHL 429 as a response", async ({ page }) => {
+    let headers: Record<string, string> = {};
+    await page.route("**/api/nhl/**", (route) => route.fulfill({ status: 429, headers, body: "upstream says slow down" }));
+    await page.goto(endpoint.url);
+    await waitForHydration(page);
+    const send = page.getByRole("button", { name: "Send request" });
+    await expect(page.getByText("Limited to 20 requests per minute.").filter({ visible: true })).toBeVisible();
+
+    // Blocked by the firewall: the proxy never ran, so there is no x-upstream-status.
+    await send.click();
+    await expect(page.getByText("Too many requests. Wait a minute and try again.")).toBeVisible();
+
+    headers = { "x-upstream-status": "429" };
+    await send.click();
+    await expect(page.getByText("upstream says slow down")).toBeVisible();
+    await expect(page.getByText("Too many requests.")).toBeHidden();
+  });
+
   test("proxy refuses unknown APIs and unsafe paths without calling upstream", async ({ request }) => {
     expect((await request.get("/api/nhl/evil/v1/anything")).status()).toBe(404);
     expect((await request.get("/api/nhl/web/v1/%3Cscript%3E")).status()).toBe(400);

@@ -57,6 +57,11 @@ export function Playground({ api, forms, params }: { api: keyof typeof BASES; fo
       const started = performance.now();
       try {
         const res = await fetch(`/api/nhl/${api}${relative}`);
+        // The proxy always sets x-upstream-status, so a 429 without it is this site's own rate limit, not the NHL's.
+        if (res.status === 429 && !res.headers.has("x-upstream-status")) {
+          startTransition(() => setError("Too many requests. Wait a minute and try again."));
+          return;
+        }
         const body = await res.text();
         const upstream = Number(res.headers.get("x-upstream-status") ?? res.status);
         startTransition(() =>
@@ -169,6 +174,7 @@ export function Playground({ api, forms, params }: { api: keyof typeof BASES; fo
         </button>
         <p className="text-[11px] leading-snug text-fg-subtle">
           Sent through this site&apos;s proxy (the NHL API blocks browser requests). Responses are cached for a few minutes.
+          Limited to 20 requests per minute.
         </p>
       </div>
 
