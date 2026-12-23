@@ -53,7 +53,7 @@ params:
     enum:
       - value: "max"
         label: "Max skating speed"
-status: "working"          # working | partial | unavailable (set by `npm run verify -- --write`)
+status: "working"          # working | partial | unavailable (set by `yarn verify --write`)
 verified: "2026-12-20"
 upstreamChanges:
   - "Filled in the `sort-by` values upstream marked TODO."
@@ -66,16 +66,18 @@ Callouts use GitHub syntax (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`).
 
 Requires Node 26 LTS ("Lithium"). `.nvmrc` is `lts/lithium`, so `nvm install` / `nvm use` always picks the newest 26.x patch with its security fixes; `engines` is `26.x`, which Vercel also follows.
 
+Packages are managed with Yarn 4. The exact version is committed in `.yarn/releases`, so any installed `yarn` command runs it. Node 26 doesn't include Yarn or Corepack; if `yarn` isn't found, run `npm install -g yarn` once.
+
 ```bash
 nvm use
-npm install
-npm run dev          # http://localhost:3000
-npm run build        # production build (prerenders every page)
-npm test             # everything below must pass: typecheck, lint, CSS lint, e2e
-npm run verify       # call every endpoint example against the live API
+yarn install
+yarn dev             # http://localhost:3000
+yarn build           # production build (prerenders every page)
+yarn test            # everything below must pass: typecheck, lint, CSS lint, e2e
+yarn verify          # call every endpoint example against the live API
 ```
 
-`npm run verify -- --write` also updates each page's `status` and `verified` date.
+`yarn verify --write` also updates each page's `status` and `verified` date.
 
 ### Making changes
 
@@ -83,7 +85,7 @@ npm run verify       # call every endpoint example against the live API
 
 ```bash
 git switch -c my-change
-npm test                          # same checks as CI, before you push
+yarn test                         # same checks as CI, before you push
 git push -u origin my-change
 gh pr create
 ```
@@ -92,16 +94,16 @@ If an e2e test fails in CI, the run keeps the Playwright report as a download fo
 
 ### Required checks
 
-`npm test` runs these in order and stops at the first failure. CI (`.github/workflows/ci.yml`) runs the same steps on every pull request, and again on `main` after a merge.
+`yarn test` runs these in order and stops at the first failure. CI (`.github/workflows/ci.yml`) runs the same steps on every pull request, and again on `main` after a merge.
 
 | Command | What it checks |
 | --- | --- |
-| `npm run typecheck` | TypeScript, with Next.js route types |
-| `npm run lint` | ESLint, warnings count as failures: ESLint and typescript-eslint recommended (type-aware), `eslint-config-next` (Core Web Vitals, React Hooks v7 with the React Compiler rules, jsx-a11y), unicorn's modern-ECMAScript rules, Tailwind v4 class checks (unknown, conflicting, deprecated or non-canonical classes, class order) and Playwright rules for `e2e/` |
-| `npm run lint:css` | Stylelint standard config with Tailwind v4 directives allowed and v3 syntax (`@tailwind`, `@config`, `theme()`) rejected |
-| `npm run test:e2e` | The Playwright suite below |
+| `yarn typecheck` | TypeScript, with Next.js route types |
+| `yarn lint` | ESLint, warnings count as failures: ESLint and typescript-eslint recommended (type-aware), `eslint-config-next` (Core Web Vitals, React Hooks v7 with the React Compiler rules, jsx-a11y), unicorn's modern-ECMAScript rules, Tailwind v4 class checks (unknown, conflicting, deprecated or non-canonical classes, class order) and Playwright rules for `e2e/` |
+| `yarn lint:css` | Stylelint standard config with Tailwind v4 directives allowed and v3 syntax (`@tailwind`, `@config`, `theme()`) rejected |
+| `yarn test:e2e` | The Playwright suite below |
 
-`npm run check` runs the first three without the browser tests. `npm run lint:fix` applies the automatic fixes (class order, canonical classes, modern syntax, CSS formatting).
+`yarn check` runs the first three without the browser tests. `yarn lint:fix` applies the automatic fixes (class order, canonical classes, modern syntax, CSS formatting).
 
 Custom CSS goes in `src/app/globals.css`: reusable single-purpose classes as `@utility`, styles for rendered Markdown under `@layer components`. The Tailwind lint knows both, so an unknown class name in a component is an error.
 
@@ -110,10 +112,10 @@ Custom CSS goes in `src/app/globals.css`: reusable single-purpose classes as `@u
 Playwright tests in `e2e/` check the production build. Run them after adding a feature or a page.
 
 ```bash
-npx playwright install chromium   # once
-npm run test:e2e                  # builds, serves on :3200, runs everything
-npm run test:e2e:ui               # same, in Playwright's UI mode
-E2E_BASE_URL=http://localhost:3000 npm run test:e2e   # test a server that's already running
+yarn playwright install chromium  # once
+yarn test:e2e                     # builds, serves on :3200, runs everything
+yarn test:e2e:ui                  # same, in Playwright's UI mode
+E2E_BASE_URL=http://localhost:3000 yarn test:e2e   # test a server that's already running
 ```
 
 The page list comes straight from `content/docs`, so a new `.md` file is tested with no test changes. For every page, the tests check that:
@@ -125,7 +127,7 @@ The page list comes straight from `content/docs`, so a new `.md` file is tested 
 - its `.md` export, `llms.txt` and `llms-full.txt` include it
 - no site-relative link anywhere on the site leads to a missing page or section
 
-Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, the rate-limit message, proxy input checks, the ID lookup, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
+Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, the rate-limit message, proxy input checks, the ID lookup, and a phone-sized layout. The run replaces `.next`, so restart any `yarn start` server afterwards.
 
 ### Rate limit (Vercel)
 

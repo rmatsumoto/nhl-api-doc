@@ -22,14 +22,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+          cache: yarn
+      - run: yarn install --immutable
       - name: Typecheck, ESLint and Stylelint
-        run: npm run check
+        run: yarn check
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: yarn playwright install --with-deps chromium
       - name: End-to-end tests (builds the site; the NHL API is stubbed)
-        run: npm run test:e2e
+        run: yarn test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
