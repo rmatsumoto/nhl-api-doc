@@ -1,6 +1,6 @@
 ---
 title: "Players"
-description: "Search the player table with filters. Returns 5 rows unless you set `limit`."
+description: "Search the player table with a filter. Returns at most 5 rows per request, with paging for the rest."
 api: "stats"
 method: "GET"
 order: 81
@@ -23,8 +23,8 @@ params:
   - name: "cayenneExp"
     in: "query"
     type: "string"
-    required: false
-    description: "Filter, e.g. `currentTeamId=10` or `lastName like \"%Matthews%\"`."
+    required: true
+    description: "Filter, e.g. `currentTeamId=10` or `lastName like \"%Matthews%\"`. Without one, the result is empty."
     example: "currentTeamId=10"
   - name: "sort"
     in: "query"
@@ -46,12 +46,12 @@ params:
     in: "query"
     type: "integer"
     required: false
-    description: "Row offset."
+    description: "Rows to skip. Add 5 for each page, up to `total`."
   - name: "limit"
     in: "query"
     type: "integer"
     required: false
-    description: "Rows to return. `-1` for all."
+    description: "Rows to return, 5 at most. Higher values and `-1` still return 5."
     example: 5
   - name: "include"
     in: "query"
@@ -64,9 +64,21 @@ params:
     required: false
     description: "Fields to exclude."
 status: "working"
-verified: "2026-12-20"
-upstreamChanges: []
+verified: "2026-12-23"
+upstreamChanges:
+  - "Documented the 5-row maximum per request, and that a filter is needed to get any rows."
 ---
+
+> [!TIP]
+> Just need someone's ID? The [ID lookup](/docs/id-lookup) page searches active and past NHL players by name.
+
+## Getting more than 5 rows
+
+`total` in the response is the number of matching players. Request pages of 5 with `start=0`, `start=5`, `start=10` and so on until you reach it. Set `sort` too (for example `sort=id`), so the order stays the same between pages.
+
+```bash
+curl "https://api.nhle.com/stats/rest/en/players?cayenneExp=currentTeamId%3D10&sort=id&start=5"
+```
 
 ## Response
 

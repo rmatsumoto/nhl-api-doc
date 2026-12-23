@@ -91,7 +91,7 @@ params:
     in: "query"
     type: "integer"
     required: true
-    description: "Rows per page. `-1` returns all rows."
+    description: "Rows per page, from 1 to 100. Anything else, `-1` included, returns 400. Use `start` for the next page."
     example: 5
   - name: "sort"
     in: "query"
@@ -115,10 +115,11 @@ params:
     required: false
     description: "Comma-separated fields to exclude."
 status: "working"
-verified: "2026-12-20"
+verified: "2026-12-23"
 upstreamChanges:
   - "Listed every valid `report` name, taken from the live `config` endpoint."
   - "Documented the parameters the API now requires (`isAggregate`, `isGame`, `start`, `limit`, JSON `sort`, season range). Upstream's example returns 400."
+  - "Documented the 100-row maximum per request. `limit=-1` no longer returns all rows."
 ---
 
 > [!NOTE]
