@@ -130,7 +130,7 @@ export default async function DocPage(props: PageProps<"/docs/[...slug]">) {
       </article>
 
       {!doc.teams && (
-        <aside className={`hidden shrink-0 xl:block ${ep ? "w-[440px]" : "w-56"}`}>
+        <aside className={`hidden shrink-0 xl:block ${ep ? "w-110" : "w-56"}`}>
           <div className="sticky top-20 max-h-[calc(100dvh-6rem)] scroll-thin overflow-y-auto pb-6">
             {ep ? <Playground api={ep.api} forms={ep.endpoints} params={ep.params} /> : <Toc items={fullToc} />}
           </div>

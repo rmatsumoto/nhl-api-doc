@@ -117,10 +117,32 @@ function rehypeCodeRaw() {
 }
 
 /**
- * Markdown → React elements. Cached because Shiki loads grammars asynchronously, which would
- * otherwise count as uncached work during prerender. Output depends only on `source`.
+ * Markdown → React elements. If rendering fails, the page still builds: it shows a warning and
+ * the raw Markdown instead of an empty article, and the error is logged.
  */
-export async function renderMarkdown(source: string) {
+export async function renderMarkdown(source: string): Promise<{ content: ReactElement; toc: TocItem[] }> {
+  try {
+    return await renderMarkdownCached(source);
+  } catch (error) {
+    console.error("renderMarkdown failed; showing the raw Markdown instead", error);
+    const content = (
+      <>
+        <div className="callout callout-caution" data-kind="caution">
+          <p>This page could not be rendered. The raw Markdown is shown below.</p>
+        </div>
+        <pre className="overflow-x-auto whitespace-pre-wrap">{source}</pre>
+      </>
+    );
+    return { content, toc: [] };
+  }
+}
+
+/**
+ * Cached because Shiki loads grammars asynchronously, which would otherwise count as uncached work
+ * during prerender. Output depends only on `source`. Errors are caught by the caller, outside the
+ * cache, so a failure is retried instead of being cached.
+ */
+async function renderMarkdownCached(source: string) {
   "use cache";
   cacheLife("max");
   const toc: TocItem[] = [];
