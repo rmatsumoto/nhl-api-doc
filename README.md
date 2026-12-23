@@ -2,7 +2,7 @@
 
 An unofficial, verified reference for the public NHL APIs, with **NHL Edge** puck and player tracking data front and center. It's built to be easy to read for people and for AI tools.
 
-**Version 1.0**, December 2026.
+**Live site: [nhl-api-doc.vercel.app](https://nhl-api-doc.vercel.app)** · Version 1.0, December 2026
 
 > **Fork and extension of [Zmalski/NHL-API-Reference](https://github.com/Zmalski/NHL-API-Reference)** (MIT). Upstream's README was last updated on 2025-11-07. This project re-checked every endpoint against the live API on 2026-12-20, filled in NHL Edge parameters upstream had marked unknown, fixed stale paths and examples, and turned the single README into a searchable docs site. See [`content/docs/01-get-started/changes-from-upstream.md`](content/docs/01-get-started/changes-from-upstream.md).
 
@@ -151,7 +151,7 @@ Save the rule, then **Review Changes → Publish**. The Try-it panel already sho
 
 ## Deploy
 
-Deploys to Vercel without extra configuration. Set `NEXT_PUBLIC_SITE_URL` if you use a custom domain, so `llms.txt` links use it. Otherwise the Vercel production URL is used.
+The live site runs on Vercel at [nhl-api-doc.vercel.app](https://nhl-api-doc.vercel.app). It needs no extra configuration apart from the [rate-limit rule](#rate-limit-vercel). Set `NEXT_PUBLIC_SITE_URL` if you use a custom domain, so `llms.txt` links use it. Otherwise the Vercel production URL is used.
 
 ## Disclaimer
 
