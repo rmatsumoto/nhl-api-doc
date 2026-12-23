@@ -69,6 +69,10 @@ export interface NavGroup {
   slug: string;
   title: string;
   icon?: string;
+  /** One-line summary for the homepage card, from `description` in _group.md. */
+  description?: string;
+  /** Highlighted on the homepage (`featured: true` in _group.md). */
+  featured?: boolean;
   pages: Doc[];
   subgroups: { slug: string; title: string; pages: Doc[] }[];
 }
@@ -90,12 +94,17 @@ interface Frontmatter {
 
 const stripOrder = (name: string) => name.replace(/^\d+-/, "").replace(/\.md$/, "");
 
-function readGroupMeta(dir: string): { title: string; icon?: string } {
+function readGroupMeta(dir: string): { title: string; icon?: string; description?: string; featured?: boolean } {
   const file = path.join(dir, "_group.md");
   const fallback = stripOrder(path.basename(dir));
   if (!fs.existsSync(file)) return { title: fallback };
-  const { data } = matter(fs.readFileSync(file, "utf8"));
-  return { title: String(data.title ?? fallback), icon: data.icon ? String(data.icon) : undefined };
+  const data = matter(fs.readFileSync(file, "utf8")).data as {
+    title?: string;
+    icon?: string;
+    description?: string;
+    featured?: boolean;
+  };
+  return { title: data.title ?? fallback, icon: data.icon, description: data.description, featured: data.featured === true };
 }
 
 function sortedEntries(dir: string) {
@@ -145,7 +154,7 @@ export const getNavigation = cache((): NavGroup[] => {
     .filter((e) => e.isDirectory())
     .map((g) => {
       const gDir = path.join(CONTENT_DIR, g.name);
-      const meta = readGroupMeta(gDir);
+      const { description, featured, ...meta } = readGroupMeta(gDir);
       const group = { slug: stripOrder(g.name), ...meta };
       const entries = sortedEntries(gDir);
       const pages = entries
@@ -165,7 +174,7 @@ export const getNavigation = cache((): NavGroup[] => {
               .toSorted(byOrder),
           };
         });
-      return { ...group, pages, subgroups };
+      return { ...group, description, featured, pages, subgroups };
     });
 });
 
@@ -190,3 +199,22 @@ export const SITE = {
   repo: "https://github.com/rmatsumoto/nhl-api-doc",
   upstream: "https://github.com/Zmalski/NHL-API-Reference",
 };
+
+export interface Home {
+  title: string;
+  description: string;
+  eyebrow?: string;
+  body: string;
+}
+
+/** The homepage hero and intro, from content/home.md. */
+export const getHome = cache((): Home => {
+  const parsed = matter(fs.readFileSync(path.join(process.cwd(), "content", "home.md"), "utf8"));
+  const data = parsed.data as { title?: string; description?: string; eyebrow?: string };
+  return {
+    title: data.title ?? SITE.name,
+    description: data.description ?? "",
+    eyebrow: data.eyebrow,
+    body: parsed.content.trim(),
+  };
+});

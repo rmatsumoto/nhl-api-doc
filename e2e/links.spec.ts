@@ -39,7 +39,7 @@ async function brokenLinks(request: APIRequestContext, html: Map<string, string>
 test("every page is served, and no internal link is broken", async ({ request }) => {
   test.setTimeout(180_000);
   const html = new Map<string, string>();
-  for (const p of pages) html.set(p.url, (await fetchPage(request, p.url)) ?? "");
+  for (const url of ["/", ...pages.map((p) => p.url)]) html.set(url, (await fetchPage(request, url)) ?? "");
   const missing = [...html].filter(([, body]) => body === "").map(([url]) => url);
   expect(missing, "pages that are missing or render the not-found page").toEqual([]);
   expect(await brokenLinks(request, html)).toEqual([]);

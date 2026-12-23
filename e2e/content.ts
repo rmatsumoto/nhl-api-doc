@@ -56,3 +56,36 @@ function walk(dir: string, segments: string[]): ExpectedPage[] {
 }
 
 export const pages: ExpectedPage[] = walk(ROOT, []);
+
+export interface ExpectedGroup {
+  slug: string;
+  title: string;
+  featured: boolean;
+  /** "N endpoints", or "N guides" when the group has no endpoint pages. */
+  count: string;
+}
+
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+export const groups: ExpectedGroup[] = fs
+  .readdirSync(ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory() && !e.name.startsWith("_") && !e.name.startsWith("."))
+  .map((e) => e.name)
+  .toSorted((a, b) => a.localeCompare(b))
+  .map((dir) => {
+    const data = matter(fs.readFileSync(path.join(ROOT, dir, "_group.md"), "utf8")).data as { title: string; featured?: boolean };
+    const slug = strip(dir);
+    const inGroup = pages.filter((p) => p.url.startsWith(`/docs/${slug}/`));
+    const endpoints = inGroup.filter((p) => p.endpoint).length;
+    return {
+      slug,
+      title: data.title,
+      featured: data.featured === true,
+      count: endpoints > 0 ? plural(endpoints, "endpoint") : plural(inGroup.length, "guide"),
+    };
+  });
+
+export const home = matter(fs.readFileSync(path.join(process.cwd(), "content", "home.md"), "utf8")).data as {
+  title: string;
+  description: string;
+};

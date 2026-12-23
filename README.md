@@ -13,12 +13,13 @@ An unofficial, verified reference for the public NHL APIs, with **NHL Edge** puc
 
 ## Editing content
 
-All content is Markdown in [`content/docs/`](content/docs). The site is a set of Next.js templates that render those files.
+All content is Markdown in [`content/`](content). The site is a set of Next.js templates that render those files.
 
 ```
+content/home.md          ← homepage hero: title, description, eyebrow (frontmatter) and intro text (body)
 content/docs/
-  01-get-started/        ← folder = sidebar group (NN- prefix sets order, dropped from URLs)
-    _group.md            ← group title and icon
+  01-get-started/        ← folder = sidebar group and homepage card (NN- prefix sets order, dropped from URLs)
+    _group.md            ← group title, icon, card description, `featured: true` for the highlighted card
     introduction.md      ← a guide page
   02-nhl-edge/
     01-teams/            ← subgroup

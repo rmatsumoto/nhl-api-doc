@@ -40,7 +40,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/", destination: "/docs/get-started/introduction", permanent: false },
       { source: "/docs", destination: "/docs/get-started/introduction", permanent: false },
     ];
   },

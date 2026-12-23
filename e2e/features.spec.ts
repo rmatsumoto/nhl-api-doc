@@ -1,17 +1,62 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pages } from "./content";
+import { groups, home, pages } from "./content";
 import { escapeRegExp, sidewaysOverflow, stubProxy, waitForHydration, watchErrors } from "./helpers";
 
 const intro = "/docs/get-started/introduction";
 const endpoint = pages.find((p) => p.endpoint && p.sendable)!;
 const longGuide = pages.find((p) => p.url === "/docs/get-started/concepts") ?? pages.find((p) => !p.endpoint)!;
 
-test.describe("routing", () => {
-  test("/ and /docs redirect to the introduction", async ({ page }) => {
-    for (const path of ["/", "/docs"]) {
-      await page.goto(path);
-      await expect(page).toHaveURL(intro);
+test.describe("homepage", () => {
+  test("shows the hero from content/home.md, without the docs sidebar", async ({ page, baseURL }) => {
+    const errors = watchErrors(page, new URL(baseURL!).origin);
+    const res = await page.goto("/");
+    expect(res?.status()).toBe(200);
+    await waitForHydration(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(home.title);
+    await expect(page.getByText(home.description)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Documentation" })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("has one card per section, in order, with counts and the featured badge", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.getByRole("navigation", { name: "Sections" }).getByRole("link");
+    await expect(cards).toHaveCount(groups.length);
+    for (const [i, g] of groups.entries()) {
+      const card = cards.nth(i);
+      await expect(card).toContainText(g.title);
+      await expect(card).toContainText(g.count);
+      await expect(card).toHaveAttribute("href", new RegExp(`^/docs/${g.slug}/`));
+      await expect(card.getByText("Featured", { exact: true })).toHaveCount(g.featured ? 1 : 0);
     }
+  });
+
+  for (const g of groups) {
+    test(`the ${g.title} card opens that section`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: g.title }).click();
+      await expect(page).toHaveURL(new RegExp(`/docs/${g.slug}/`));
+      await expect(page.getByRole("navigation", { name: "Documentation" })).toBeVisible();
+    });
+  }
+});
+
+test.describe("routing", () => {
+  test("/docs redirects to the introduction", async ({ page }) => {
+    await page.goto("/docs");
+    await expect(page).toHaveURL(intro);
+  });
+
+  test("the header logo leads to the homepage", async ({ page }) => {
+    await page.goto(intro);
+    await page.getByRole("link", { name: /API Reference/ }).first().click();
+    await expect(page).toHaveURL("/");
+  });
+
+  test("the not-found page links back to the homepage", async ({ page }) => {
+    await page.goto("/docs/no-such-page-anywhere");
+    await page.getByRole("link", { name: "Go to the homepage" }).click();
+    await expect(page).toHaveURL("/");
   });
 
   test("an unknown page is a real 404 on the first request", async ({ request }) => {
@@ -215,7 +260,7 @@ test.describe("mobile layout @mobile", () => {
     await expect(page.getByRole("button", { name: /^(Send request|Fill in )/ })).toBeVisible();
   });
 
-  for (const doc of pages) {
+  for (const doc of [{ url: "/" }, ...pages]) {
     test(`${doc.url} does not scroll sideways`, async ({ page }) => {
       await page.goto(doc.url);
       expect(await sidewaysOverflow(page)).toBe(0);

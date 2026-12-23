@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import { getAllDocs, getNavigation, SITE } from "@/lib/content";
+import { getAllDocs, SITE } from "@/lib/content";
+import { navData } from "@/lib/nav-data";
 import { siteOrigin } from "@/lib/site";
-import { SidebarNav, type NavGroupData } from "@/components/sidebar-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { Search, type SearchItem } from "@/components/search";
 import { ThemeToggle, themeScript } from "@/components/theme-toggle";
@@ -19,24 +19,6 @@ export const metadata: Metadata = {
   description: "Unofficial, verified reference for the public NHL Web and Stats APIs, with NHL Edge tracking data. Built for people and AI tools.",
   alternates: { types: { "text/plain": "/llms.txt" } },
 };
-
-function navData(): NavGroupData[] {
-  return getNavigation().map((g) => {
-    const page = (d: (typeof g.pages)[number]) => ({
-      title: d.title,
-      url: d.url,
-      method: d.endpoint?.method,
-      status: d.endpoint?.status,
-    });
-    return {
-      slug: g.slug,
-      title: g.title,
-      icon: g.icon,
-      pages: g.pages.map(page),
-      subgroups: g.subgroups.map((s) => ({ slug: s.slug, title: s.title, pages: s.pages.map(page) })),
-    };
-  });
-}
 
 function searchIndex(): SearchItem[] {
   return getAllDocs().map((d) => ({
@@ -65,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-sm">
           <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 lg:px-6">
             <MobileNav groups={groups} />
-            <Link href="/docs/get-started/introduction" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+            <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
               <span className="grid size-7 place-items-center rounded-lg bg-accent text-[10px] font-bold text-white dark:text-bg">NHL</span>
               <span className="hidden sm:inline">API Reference</span>
             </Link>
@@ -89,14 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </nav>
           </div>
         </header>
-        <div className="mx-auto flex max-w-[1600px]">
-          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-72 shrink-0 scroll-thin overflow-y-auto border-r border-border px-4 pt-6 lg:block">
-            <SidebarNav groups={groups} />
-          </aside>
-          <main id="content" className="min-w-0 flex-1">
-            {children}
-          </main>
-        </div>
+        <main id="content">{children}</main>
       </body>
     </html>
   );
