@@ -2,12 +2,15 @@
 
 An unofficial, verified reference for the public NHL APIs, with **NHL Edge** puck and player tracking data front and center. It's built to be easy to read for people and for AI tools.
 
+**Version 1.0**, December 2026.
+
 > **Fork and extension of [Zmalski/NHL-API-Reference](https://github.com/Zmalski/NHL-API-Reference)** (MIT). Upstream's README was last updated on 2025-11-07. This project re-checked every endpoint against the live API on 2026-12-20, filled in NHL Edge parameters upstream had marked unknown, fixed stale paths and examples, and turned the single README into a searchable docs site. See [`content/docs/01-get-started/changes-from-upstream.md`](content/docs/01-get-started/changes-from-upstream.md).
 
 ## What's here
 
-- **112 pages**: 5 guides, 3 section overviews, and 104 endpoint pages across the Web API (`api-web.nhle.com`), the Stats API (`api.nhle.com/stats/rest`) and NHL Edge
+- **113 pages**: 5 guides, 3 section overviews, an ID lookup, and 104 endpoint pages across the Web API (`api-web.nhle.com`), the Stats API (`api.nhle.com/stats/rest`) and NHL Edge
 - **Endpoint pages** with path/query parameter tables, allowed values, copyable cURL/JavaScript/Python, a trimmed live sample response, and a **Try it** panel
+- **[ID lookup](content/docs/01-id-lookup.md)**: find any team's or player's ID by name
 - **For AI tools**: `/llms.txt`, `/llms-full.txt`, a `.md` version of every page (`/docs/<page>.md`), and a *Copy page* button
 - Search (`⌘K`), dark mode, and a mobile layout
 
@@ -74,9 +77,22 @@ npm run verify       # call every endpoint example against the live API
 
 `npm run verify -- --write` also updates each page's `status` and `verified` date.
 
+### Making changes
+
+`main` is protected: nothing can be pushed to it directly, by anyone. Every change goes through a pull request, which can only be merged once the **Lint, typecheck and e2e** check passes. No approving review is needed.
+
+```bash
+git switch -c my-change
+npm test                          # same checks as CI, before you push
+git push -u origin my-change
+gh pr create
+```
+
+If an e2e test fails in CI, the run keeps the Playwright report as a download for 14 days. The rule is a repository ruleset (**Settings → Rules → Rulesets**) that looks for the check by name, so if you rename the job in `ci.yml`, update the ruleset too.
+
 ### Required checks
 
-`npm test` runs these in order and stops at the first failure. CI (`.github/workflows/ci.yml`) runs the same steps on every push to `main` and every pull request.
+`npm test` runs these in order and stops at the first failure. CI (`.github/workflows/ci.yml`) runs the same steps on every pull request, and again on `main` after a merge.
 
 | Command | What it checks |
 | --- | --- |
@@ -109,7 +125,7 @@ The page list comes straight from `content/docs`, so a new `.md` file is tested 
 - its `.md` export, `llms.txt` and `llms-full.txt` include it
 - no site-relative link anywhere on the site leads to a missing page or section
 
-Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, proxy input checks, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
+Feature tests cover redirects, the not-found page, Previous/Next, search (⌘K), the theme toggle, the "On this page" highlight, Copy page, playground tabs, the rate-limit message, proxy input checks, the ID lookup, and a phone-sized layout. The run replaces `.next`, so restart any `npm start` server afterwards.
 
 ### Rate limit (Vercel)
 
@@ -131,6 +147,7 @@ Save the rule, then **Review Changes → Publish**. The Try-it panel already sho
 - Next.js 16 (App Router, Turbopack, Cache Components, React Compiler), React 19.3, Tailwind CSS 4
 - Markdown: `gray-matter` + `unified`/`remark`/`rehype`, with Shiki highlighting via `rehype-pretty-code`
 - `src/app/api/nhl/[api]/[...path]` is a same-origin proxy for the Try-it panel (the NHL APIs send no CORS headers). It only reaches the two NHL hosts and caches responses for a few minutes.
+- `src/app/api/lookup/players` serves the player list for the ID lookup. It comes from the undocumented search service behind NHL.com, in one call that is cached for hours.
 
 ## Deploy
 
